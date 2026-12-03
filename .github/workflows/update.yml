@@ -39,6 +39,7 @@ jobs:
       - name: Collect screenings
         env:
           PREVIOUS: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data.json
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: python collector/collect.py --previous "$PREVIOUS"
 
       - name: Alert on problems (opens or updates an issue, which emails you)
