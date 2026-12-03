@@ -104,109 +104,220 @@ def _ff_clean_title(t: str) -> str:
     return smart_title(t)
 
 
+FF_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def _ff_week(html: str, w: Window):
+    """The 'Playing This Week' tabs printed in every filmforum.org page: one tab per day, every film (first runs,
+    series, Film Forum Jr.), times without AM/PM, '(OC)' on open-caption shows.
+    Returns [(date, film_url, link_text, series_name, mins, oc)]."""
+    box = soup(html).select_one(".showtimes-table")
+    if not box:
+        return []
+    tabs = [(a.get_text(strip=True).lower()[:3], a["href"].lstrip("#")) for a in box.select('ul a[href^="#tabs-"]')]
+    tabs = [(lab, tid) for lab, tid in tabs if lab in FF_DAYS]
+    if not tabs:
+        return []
+    # the first tab is today on Film Forum's side; take the date nearest today with that weekday (handles a stale cache)
+    first = FF_DAYS.index(tabs[0][0])
+    d0 = min((w.start + dt.timedelta(days=k) for k in range(-3, 4) if (w.start + dt.timedelta(days=k)).weekday() == first),
+             key=lambda c: abs((c - w.start).days))
+    out = []
+    for i, (lab, tid) in enumerate(tabs):
+        d = d0 + dt.timedelta(days=i)
+        tab = box.find(id=tid)
+        if tab is None or FF_DAYS[d.weekday()] != lab:
+            continue
+        for p in tab.find_all("p"):
+            film = p.select_one('strong a[href*="/film/"]') or p.select_one('a[href*="/film/"]')
+            if not film:
+                continue
+            ser = p.select_one('a[href*="/series/"]')
+            url = film["href"].split("#")[0].split("?")[0]
+            for sp in p.find_all("span"):
+                if "alert" in (sp.get("class") or []):
+                    continue
+                txt = sp.get_text(" ", strip=True)
+                m = re.search(r"\d{1,2}:\d\d", txt)
+                if m:
+                    out.append((d, url, film.get_text(" ", strip=True), ser.get_text(" ", strip=True) if ser else "",
+                                parse_time(m.group(0), assume_pm=True), "OC" in txt.upper()))
+    return out
+
+
+def _ff_events(html: str, w: Window):
+    """filmforum.org/events: special screenings (Q&As, introductions) with their own date and time.
+    Returns [(date, title, note, mins)]."""
+    out = []
+    for box in soup(html).select(".full-listing .film-details, .upcoming-events section"):
+        a = box.select_one(".title a, h5 a, .title")
+        det = box.select_one(".details, .showtimes")
+        if not a or not det:
+            continue
+        parts = [x.strip() for x in re.split(r"<br\s*/?>", a.decode_contents()) if x.strip()]
+        parts = [htmllib.unescape(re.sub(r"<[^>]+>", "", x)).replace("\xa0", " ").strip() for x in parts]
+        if not parts:
+            continue
+        title, note = parts[0], " ".join(parts[1:])
+        if title.endswith(":") and len(parts) > 1:      # "The Young Film Forum (YFF) Archive Dive: <br>TONI ERDMANN"
+            title, note = parts[1], parts[0].rstrip(":")
+        text = det.get_text("\n", strip=True)
+        m = re.search(rf"{WD},\s+(\w+)\s+(\d{{1,2}})\s*\n\s*(\d{{1,2}}:\d\d)", text)
+        if not m:
+            continue
+        d = infer_date(month_num(m.group(1)), int(m.group(2)), w)
+        if d in w:
+            out.append((d, title, note, parse_time(m.group(3), assume_pm=True)))
+    return out
+
+
+def _ff_page_sched(html: str, w: Window):
+    """A film page's dated list ('Thursday, December 3 / 8:50 – 35mm'). Series and Film Forum Jr. films print every
+    date; first runs only print their run ('Friday, December 11 – Thursday, December 17'), so they return {}."""
+    s = soup(html)
+    h = s.select_one(".main-title, h2.title, h2")
+    title = _ff_clean_title(h.get_text(" ", strip=True)) if h else ""
+    sched, day = {}, None
+    det = s.select_one(".details")
+    if det:
+        for ln in (re.sub(r"<[^>]+>", "", x) for x in re.split(r"<br\s*/?>|</p>", str(det))):
+            ln = htmllib.unescape(ln).replace("\xa0", " ").strip()
+            m = re.match(rf"{WD},\s+(\w+)\s+(\d{{1,2}})$", ln)
+            if m:
+                day = infer_date(month_num(m.group(1)), int(m.group(2)), w)
+                continue
+            if day and re.match(r"^\d{1,2}:\d\d", ln):
+                fmt = next((f"{f}mm" for f in ("35", "70", "16") if f"{f}mm" in ln.lower()), "")
+                for t in re.findall(r"\d{1,2}:\d\d", ln):
+                    sched[(day, parse_time(t, assume_pm=True))] = fmt
+            elif day and ln:
+                day = None
+    return title, sched
+
+
 def filmforum(w: Window, ctx):
     site = "https://filmforum.org"
+    absu = lambda u: u if u.startswith("http") else site + u
+    pages_html = {p: get(site + p) for p in ("/now_playing", "/coming_soon")}
     film_urls, series_of, series_urls = set(), {}, {}
-    for p in ("/now_playing", "/coming_soon"):
-        s = soup(get(site + p))
+    for html in pages_html.values():
+        s = soup(html)
         for a in s.select('a[href*="/film/"]'):
-            film_urls.add(a["href"].split("#")[0].split("?")[0])
+            film_urls.add(absu(a["href"].split("#")[0].split("?")[0]))
         for a in s.select('a[href*="/series/"]'):
             name = a.get_text(" ", strip=True)
             if name:
-                series_urls[a["href"].split("#")[0]] = smart_title(name)
+                series_urls[absu(a["href"].split("#")[0])] = smart_title(name)
     for surl, sname in series_urls.items():
-        s = soup(get(surl if surl.startswith("http") else site + surl))
+        try:
+            s = soup(get(surl))
+        except RuntimeError:
+            continue
         for junk in s.select(".showtimes-table, .sidebar, #sidebar, aside, [class*=sidebar], [id*=sidebar], header, footer, nav"):
             junk.decompose()
         for a in s.select('a[href*="/film/"]'):
-            u = a["href"].split("#")[0].split("?")[0]
+            u = absu(a["href"].split("#")[0].split("?")[0])
             film_urls.add(u)
-            series_of.setdefault(u if u.startswith("http") else site + u, sname)
+            series_of.setdefault(u, sname)
 
-    # each film page: its title and its own dated list ("Saturday, November 28 / 12:20 – 35mm")
-    pages = {}   # url -> dict(title, sched={(date, mins): fmt})
+    # 1. this week, every film, from the 'Playing This Week' tabs
+    week = _ff_week(pages_html["/now_playing"], w)
+    for _, u, *_rest in week:
+        film_urls.add(absu(u))
+    if not week:
+        WARNINGS.append("Film Forum: the 'Playing This Week' showtimes weren't found on filmforum.org, so this "
+                        "week's first-run films may be missing.")
+
+    # 2. each film page: proper title, formats, and the dated list series films print for every show
+    pages = {}
     for u in sorted(film_urls):
-        u = u if u.startswith("http") else site + u
         try:
-            s = soup(get(u, pause=0.5))
+            pages[u] = dict(zip(("title", "sched"), _ff_page_sched(get(u, pause=0.5), w)))
         except RuntimeError:
             continue
-        h = s.select_one(".main-title, h2.title, h2")
-        title = _ff_clean_title(h.get_text(" ", strip=True)) if h else u.rsplit("/", 1)[-1]
-        sched, day = {}, None
-        det = s.select_one(".details")
-        if det:
-            lines = [htmllib.unescape(x).replace("\xa0", " ").strip()
-                     for x in re.split(r"<br\s*/?>|</p>", str(det))]
-            for ln in (re.sub(r"<[^>]+>", "", x).strip() for x in lines):
-                m = re.match(rf"{WD},\s+(\w+)\s+(\d{{1,2}})", ln)
-                if m:
-                    day = infer_date(month_num(m.group(1)), int(m.group(2)), w)
-                    continue
-                if day and re.match(r"^\d{1,2}:\d\d", ln):
-                    fmt = "35mm" if "35mm" in ln.lower() else ""
-                    for t in re.findall(r"\d{1,2}:\d\d", ln):
-                        sched[(day, parse_time(t, assume_pm=True))] = fmt
-        pages[u] = {"title": title, "sched": sched}
+    by_title = {}
+    for u, v in pages.items():
+        if v["title"]:
+            by_title.setdefault(norm(v["title"]), u)
 
-    # ticketing calendar: every showtime with AM/PM
-    cal = []  # (date, TITLE, mins, oc)
-    page = ctx.new_page()
-    page.goto("https://my.filmforum.org/events", wait_until="domcontentloaded", timeout=60000)
-    _ff_wait(page)
-    for _ in range(3):
-        cal += _ff_parse_calendar(page.inner_text("body"), w)
-        last = max((c[0] for c in cal), default=w.start)
-        if last >= w.end:
-            break
-        nxt = page.locator('button:has-text("Next month"), a:has-text("Next month"), [aria-label*="Next month"]').first
-        if not nxt.count():
-            break
-        nxt.click()
-        _ff_wait(page)
-    if not cal:
-        # fallback: each film's own ticket page lists every performance
-        diag = f"title {page.title()!r}"
-        for u in pages:
-            slug = u.rstrip("/").rsplit("/", 1)[-1]
-            try:
-                page.goto(f"https://my.filmforum.org/events/{slug}", wait_until="domcontentloaded", timeout=45000)
-                _ff_wait(page, 15000)
-                cal += _ff_parse_calendar(page.inner_text("body"), w)
-            except Exception:  # noqa: BLE001
-                continue
-        if not cal:
-            WARNINGS.append(f"Film Forum: the ticketing calendar didn't load ({diag}), so only times printed on "
-                            "film pages were collected; current runs may be missing.")
-    page.close()
+    def find_url(raw):
+        key = norm(_ff_clean_title(raw))
+        if key in by_title:
+            return by_title[key]
+        hit = difflib.get_close_matches(key, list(by_title), n=1, cutoff=0.6)
+        if hit:
+            return by_title[hit[0]]
+        return next((u for k, u in by_title.items() if key and len(key) > 3 and (key in k or k in key)), None)
 
-    # attach each calendar showtime to a film page: exact date+time first, then closest title
-    page_titles = {norm(v["title"]): u for u, v in pages.items()}
-    out_rows, covered = [], set()
-    for d, raw, mins, oc in cal:
-        if d not in w:
-            continue
-        url = next((u for u, v in pages.items() if (d, mins) in v["sched"]), None)
-        if not url:
-            key = norm(raw)
-            hit = difflib.get_close_matches(key, list(page_titles), n=1, cutoff=0.55)
-            url = page_titles[hit[0]] if hit else None
-            if not url:
-                url = next((u for k, u in page_titles.items() if key and (key in k or k in key)), None)
-        info = pages.get(url, {})
-        title = info.get("title") or smart_title(raw)
-        fmt = info.get("sched", {}).get((d, mins)) or "DCP"
-        out_rows.append((d, title, mins, "OC" if oc else "", fmt, series_of.get(url, ""), url or site))
-        covered.add((d, mins, url))
-    # showtimes printed on film pages but not yet in the ticketing calendar
+    rows = {}   # (date, mins, normalized title) -> row
+
+    def add(d, mins, url, raw_title, fmt="", oc=False, series=""):
+        if d not in w or mins is None:
+            return None
+        info = pages.get(url or "", {})
+        title = info.get("title") or _ff_clean_title(raw_title)
+        k = (d, mins, norm(title))
+        if k in rows:
+            r = rows[k]
+            r["oc"] = r["oc"] or oc
+            r["fmt"] = r["fmt"] or fmt
+            r["series"] = r["series"] or series
+            return r
+        fmt = fmt or info.get("sched", {}).get((d, mins), "")
+        rows[k] = r = {"d": d, "mins": mins, "title": title, "url": url or site, "fmt": fmt, "oc": oc,
+                       "series": series or series_of.get(url or "", ""), "event": ""}
+        return r
+
+    for d, u, raw, ser, mins, oc in week:
+        u = absu(u)
+        add(d, mins, u, raw, oc=oc, series=smart_title(ser) if ser else "")
     for u, v in pages.items():
         for (d, mins), fmt in v["sched"].items():
-            if d in w and mins is not None and (d, mins, u) not in covered:
-                out_rows.append((d, v["title"], mins, "", fmt or "DCP", series_of.get(u, ""), u))
+            add(d, mins, u, v["title"], fmt=fmt)
+
+    # 3. the ticketing calendar has first-run times beyond this week, but it sits behind bot protection that
+    #    usually turns GitHub's servers away; one plain attempt, and no alert when it is refused (that's expected)
+    try:
+        page = ctx.new_page()
+        page.goto("https://my.filmforum.org/events", wait_until="domcontentloaded", timeout=45000)
+        _ff_wait(page, 20000)
+        cal = []
+        for _ in range(3):
+            cal += _ff_parse_calendar(page.inner_text("body"), w)
+            if not cal or max(c[0] for c in cal) >= w.end:
+                break
+            nxt = page.locator('button:has-text("Next month"), a:has-text("Next month"), [aria-label*="Next month"]').first
+            if not nxt.count():
+                break
+            nxt.click()
+            _ff_wait(page, 20000)
+        page.close()
+    except Exception:  # noqa: BLE001
+        cal = []
+    for d, raw, mins, oc in cal:
+        url = next((u for u, v in pages.items() if (d, mins) in v["sched"]), None) or find_url(raw)
+        fm = re.search(r"-\s*(4K DCP|35mm|70mm|16mm)\s*$", raw, re.I)
+        raw = re.sub(r"\s*-\s*(4K DCP|35mm|70mm|16mm)\s*$", "", raw, flags=re.I)
+        add(d, mins, url, raw, fmt=(fm.group(1).replace("MM", "mm") if fm else ""), oc=oc)
+
+    # 4. special screenings: label the Q&As and introductions, and add any show not listed above
+    try:
+        events = _ff_events(get(site + "/events"), w)
+    except RuntimeError:
+        events = []
+    for d, raw, note, mins in events:
+        url = find_url(raw)
+        hit = next((r for r in rows.values() if r["d"] == d and r["mins"] == mins and
+                    (r["url"] == url or difflib.SequenceMatcher(None, norm(r["title"]), norm(_ff_clean_title(raw))).ratio() > 0.6)), None)
+        r = hit or add(d, mins, url, raw)
+        if r is not None and note:
+            r["event"] = note
+
     grouped = defaultdict(list)
-    for d, title, mins, tag, fmt, note, url in out_rows:
-        grouped[(d, title, fmt, note, url)].append((mins, tag))
+    for r in rows.values():
+        note = " · ".join(x for x in (r["series"], r["event"]) if x)
+        tag = "OC" if r["oc"] else ("Q&A" if re.search(r"\bQ\s*&\s*A\b", r["event"]) else "")
+        grouped[(r["d"], r["title"], r["fmt"] or "DCP", note, r["url"])].append((r["mins"], tag))
     return [Screening("filmforum", d, t, sorted(set(ts)), f, n, u) for (d, t, f, n, u), ts in grouped.items()], []
 
 
