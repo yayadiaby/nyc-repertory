@@ -59,6 +59,32 @@ button{font:inherit;color:inherit}
 .bk .gone{font-size:13px;color:var(--c35);margin-top:4px}
 .bk .rm{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;min-height:36px}
 .hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+.lcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.fr{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:16px}
+.fr h4{margin:0 0 10px;font:800 24px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase}
+.fr .sub{font-size:13px;color:var(--mute);margin:0 0 10px}
+.fr .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
+.fr .row:first-of-type{border-top:0}
+.fr img{width:28px;height:28px;border-radius:50%;flex:none}
+.fr .who{flex:1;min-width:120px;font-size:14px;line-height:1.25}
+.fr .who small{display:block;color:var(--mute);font-size:12px}
+.fr button,.fr .btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px;color:var(--ink)}
+.fr button.pri{background:var(--red);border-color:var(--red);color:#fff}
+.fr input[type=text]{font:16px Archivo,sans-serif;border:1px solid var(--rule);border-radius:8px;padding:7px 10px;background:var(--bg);color:var(--ink);min-width:0;flex:1}
+.fr .inv{display:flex;gap:8px;margin:6px 0 4px}
+.fr .inv input{font-size:13px}
+.fr .err{color:var(--c35);font-size:13px;margin:6px 0 0}
+.fr .banner{background:color-mix(in srgb,var(--red) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--red) 40%,var(--bg));border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.sw{width:14px;height:14px;border-radius:50%;flex:none}
+.tog{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:var(--red)}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.cd[aria-pressed=true] .dot.me{background:#fff}
+.cd.fhas{border-color:var(--ink)}
+.bk .also{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.chipf{font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;color:#fff}
+.bk.friendonly .bt{opacity:.75}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
 .toast[hidden]{display:none}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
@@ -104,19 +130,43 @@ h1{font:800 clamp(40px,6vw,64px)/.95 "Big Shoulders Display",Impact,sans-serif;l
 .sl input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--c70);outline-offset:2px}
 .reset{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px 4px}
 main{padding-bottom:40px}
-.day{display:grid;grid-template-columns:150px minmax(0,1fr);gap:28px;padding:30px 0 10px;border-bottom:1px solid var(--rule)}
-.dh{position:sticky;top:96px;align-self:start}
+.day{padding:18px 0 22px}
+.dh{position:sticky;top:var(--stick,0px);z-index:4;background:var(--bg);display:flex;align-items:baseline;gap:10px;padding:10px 0 9px;margin-bottom:12px;border-bottom:2px solid var(--ink)}
 .dh .wd{font:700 22px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;color:var(--red);letter-spacing:.02em}
-.dh .n{font:800 84px/.85 "Big Shoulders Display",sans-serif}
-.dh .m{font-size:14px;color:var(--mute);margin-top:4px}
-.ths{columns:2 340px;column-gap:16px}
-.th{break-inside:avoid;margin-bottom:16px;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px 16px 6px}
-.th h3{margin:0 0 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font:800 22px/1.05 "Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.dh .n{font:800 40px/.9 "Big Shoulders Display",sans-serif;order:1}
+.dh .m{font:700 22px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.ths{display:flex;flex-direction:column;gap:14px}
+.th{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:0 16px 6px}
+.th h3{position:sticky;top:calc(var(--stick,0px) + var(--dayh,62px));z-index:3;background:var(--card);margin:0 -16px 4px;padding:12px 16px 9px;border-radius:14px 14px 0 0;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font:800 22px/1.05 "Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.01em}
 .th h3 a{text-decoration:none}
 .th h3 a:hover{color:var(--red)}
 .th h3 span{font:400 13px Archivo,sans-serif;color:var(--mute);text-transform:none;letter-spacing:0}
-.film{padding:10px 0;border-top:1px solid var(--rule)}
+.film{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
 .th h3+.film{border-top:0}
+.film > a{text-decoration:none}
+.po{width:46px;height:69px;border-radius:4px;object-fit:cover;background:var(--pill);display:block}
+.po.none{display:flex;align-items:center;justify-content:center;color:var(--mute);font:800 18px "Big Shoulders Display",sans-serif}
+.tix{font-size:13px;font-weight:600;color:var(--mute);text-decoration:none;align-self:center;margin-left:4px;white-space:nowrap}
+.tix:hover{color:var(--red)}
+.fv{padding-top:24px;padding-bottom:50px}
+.fv[hidden]{display:none}
+.back{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px;margin-bottom:18px}
+.fhead{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+.fhead img,.fhead .noposter{width:220px;aspect-ratio:2/3;border-radius:10px;object-fit:cover;background:var(--pill);box-shadow:0 10px 24px -14px rgba(0,0,0,.5)}
+.fhead .noposter{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:12px}
+.fhead h2{margin:0;font:800 clamp(36px,5vw,56px)/1 "Big Shoulders Display",sans-serif;text-transform:uppercase}
+.fmeta{color:var(--mute);margin:10px 0 14px;font-size:15px}
+.fover{font-size:16px;line-height:1.6;max-width:65ch;margin:0}
+.fsrc{font-size:13px;color:var(--mute);margin-top:12px}
+.fsrc a{color:inherit}
+.fsc{margin-top:34px}
+.fsc h3{font:800 26px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.fday{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.fday .dd2{font:700 18px/1.2 "Big Shoulders Display",sans-serif;text-transform:uppercase}
+.fday .dd2 small{display:block;font:400 13px Archivo,sans-serif;color:var(--mute);text-transform:none}
+.fth{margin-bottom:8px}
+.fth b{font-size:14px}
+.fth .note{display:inline;margin-left:6px}
 .ft{font-weight:600;font-size:16px;line-height:1.3;text-decoration:none}
 .ft:hover{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
 .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:2px 6px;margin-left:6px;vertical-align:2px;background:var(--pill);color:var(--mute);white-space:nowrap}
@@ -144,7 +194,7 @@ main{padding-bottom:40px}
 .empty b{display:block;font:800 34px "Big Shoulders Display",sans-serif;color:var(--ink);text-transform:uppercase}
 footer{border-top:1px solid var(--rule);padding:22px 0 40px;font-size:14px;color:var(--mute)}
 footer p{margin:4px 0;max-width:75ch}
-@media(max-width:760px){.wgrid{grid-template-columns:1fr}.acct{margin-left:0;width:100%}.cd{padding:4px}.cd .ct{font-size:10px}.bar{position:static;box-shadow:none}.grp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.fmt,.ddb,.reset{flex:none}.panel{position:fixed;left:16px;right:16px;top:auto;width:auto;max-height:70vh;overflow:auto}.dh{top:0}.day{grid-template-columns:1fr;gap:12px}.dh{position:static;display:flex;align-items:baseline;gap:10px}.dh .n{font-size:48px}.sum{text-align:left}html{scroll-padding-top:200px}}
+@media(max-width:760px){.fhead{grid-template-columns:110px minmax(0,1fr);gap:16px}.fhead img,.fhead .noposter{width:110px}.fday{grid-template-columns:1fr;gap:4px}.wgrid{grid-template-columns:1fr}.acct{margin-left:0;width:100%}.cd{padding:4px}.cd .ct{font-size:10px}.bar{position:static;box-shadow:none}.grp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.fmt,.ddb,.reset{flex:none}.panel{position:fixed;left:16px;right:16px;top:auto;width:auto;max-height:70vh;overflow:auto}.dh .n{font-size:34px}.dh .m,.dh .wd{font-size:18px}.sum{text-align:left}html{scroll-padding-top:120px}}
 @media(prefers-reduced-motion:reduce){.bars div{transition:none}}
 </style>
 </head>
@@ -187,20 +237,23 @@ footer p{margin:4px 0;max-width:75ch}
 
 <section class="wrap want" id="want" hidden aria-label="Want to see">
   <div class="wgrid">
-    <div class="cal">
+    <div class="lcol"><div class="cal">
       <div class="calh"><button id="calPrev" aria-label="Previous month">‹</button><h2 id="calTitle"></h2><button id="calNext" aria-label="Next month">›</button></div>
       <div class="cg" id="calGrid"></div>
       <p class="hint" id="calHint"></p>
     </div>
+    <div class="fr" id="friends" aria-label="Friends"></div></div>
     <div class="wl" id="wantList"></div>
   </div>
 </section>
+<section class="wrap fv" id="filmView" hidden aria-label="Film"></section>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <footer class="wrap">
   <p id="upd"></p>
   <p>Film titles link to the theater's own page for tickets. <sup>OC</sup> = open captions. "Unlisted" means the theater didn't publish a format.</p>
   <p>Theaters post schedules on their own timing, so later days fill in as they're announced.</p>
+  <p>Film posters, descriptions and directors from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 </footer>
 
 <script>
@@ -215,7 +268,10 @@ const dayName = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", {week
 const dayNum = d => +d.slice(8);
 const monName = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", {month:"long"});
 
-let DATA, TH = {}, S, RUNS = new Map();
+let DATA, TH = {}, S, RUNS = new Map(), FILMS = {}, SLUG2FK = new Map();
+const IMG = () => DATA.img || "https://image.tmdb.org/t/p/";
+const fkOf = r => r.fk || ("t:" + r.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+const slugOf = fk => "film-" + fk.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
 const nyToday = () => new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"});
 const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const filmKey = r => r.t + "|" + r.title.toLowerCase().replace(/\(open caption(ing|s)?\)|\bin (35|70)mm\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -283,7 +339,8 @@ function drawList() {
           const run = days.length < 2 ? "" : f.d === days[days.length - 1]
             ? `<span class="run last" title="Also on ${days.slice(0, -1).map(shortDate).join(", ")}">Last of ${days.length} days</span>`
             : `<span class="run" title="Playing ${days.map(shortDate).join(", ")}">${days.length} days · thru ${shortDate(days[days.length - 1])}</span>`;
-          return `<div class="film"><a class="ft" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>${f.fmt ? `<span class="tag ${cls}">${esc(f.fmt)}</span>` : ""}${run}${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}<div class="times">${tm}</div></div>`;
+          const fm = FILMS[f.fk], poster = fm && fm.poster ? `<img class="po" src="${esc(IMG() + "w92" + fm.poster)}" alt="" loading="lazy">` : `<span class="po none" aria-hidden="true">${esc(f.title.replace(/^[^A-Za-z0-9]+/, "").charAt(0))}</span>`;
+          return `<div class="film"><a href="#${slugOf(fkOf(f))}" tabindex="-1" aria-hidden="true">${poster}</a><div><a class="ft" href="#${slugOf(fkOf(f))}">${esc(f.title)}</a>${f.fmt ? `<span class="tag ${cls}">${esc(f.fmt)}</span>` : ""}${run}${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}<div class="times">${tm}<a class="tix" href="${esc(f.url)}" target="_blank" rel="noopener">Tickets ↗</a></div></div></div>`;
         }).join("");
         const st = (DATA.stale || {})[t];
         const staleNote = st ? `<div class="stale">This theater's schedule couldn't be refreshed${st.since ? " since " + esc(new Date(st.since).toLocaleDateString("en-US", {month:"short", day:"numeric"})) : ""}; check its site for changes.</div>` : "";
@@ -341,10 +398,221 @@ function refreshBookmarkUI() {
   if (!$("want").hidden) drawWant();
 }
 
+
+// ---------- film page ----------
+function drawFilm(fk) {
+  const rows = DATA.screenings.filter(r => fkOf(r) === fk).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
+  const fm = FILMS[fk];
+  const title = fm ? fm.title : (rows[0] ? rows[0].title : "Film");
+  const meta = fm ? [fm.year, fm.director ? "Directed by " + fm.director : "", fm.runtime ? fm.runtime + " min" : ""].filter(Boolean).join(" · ") : "";
+  const poster = fm && fm.poster ? `<img src="${esc(IMG() + "w342" + fm.poster)}" alt="Poster for ${esc(title)}">` : `<div class="noposter">No poster for this listing</div>`;
+  const notes = [...new Set(rows.map(r => r.note).filter(Boolean))];
+  const byDay = {}; rows.forEach(r => (byDay[r.d] ||= []).push(r));
+  const nShows = rows.reduce((a, r) => a + r.times.length, 0);
+  $("filmView").innerHTML = `<button class="back" id="filmBack">← Back to schedule</button>
+    <div class="fhead">${poster}<div><h2>${esc(title)}</h2>
+      ${meta ? `<div class="fmeta">${esc(meta)}</div>` : `<div class="fmeta">${esc([...new Set(rows.map(r => TH[r.t]?.name))].join(", "))}</div>`}
+      ${fm && fm.overview ? `<p class="fover">${esc(fm.overview)}</p>` : notes.length ? `<p class="fover">${esc(notes.join(" · "))}</p>` : ""}
+      ${fm ? `<div class="fsrc">Details from <a href="${esc(fm.url)}" target="_blank" rel="noopener">TMDB</a>.</div>` : ""}
+    </div></div>
+    <div class="fsc"><h3>${nShows ? `${nShows} screening${nShows === 1 ? "" : "s"} in the next two weeks` : "No upcoming screenings"}</h3>
+    ${Object.keys(byDay).sort().map(d => `<div class="fday"><div class="dd2">${esc(new Date(d + "T12:00:00").toLocaleDateString("en-US", {weekday: "long"}))}<small>${esc(new Date(d + "T12:00:00").toLocaleDateString("en-US", {month: "long", day: "numeric"}))}</small></div>
+      <div>${byDay[d].map(r => {
+        const cls = {"35mm":"f35","70mm":"f70","16mm":"f16"}[r.fc] || "";
+        return `<div class="fth"><b>${esc(TH[r.t]?.name || r.t)}</b>${r.fmt ? `<span class="tag ${cls}">${esc(r.fmt)}</span>` : ""}${r.note ? `<span class="note">${esc(r.note)}</span>` : ""}
+          <div class="times">${r.times.map(([m, l, tag]) => timeButton(r, m, tag)).join("")}<a class="tix" href="${esc(r.url)}" target="_blank" rel="noopener">Tickets ↗</a></div></div>`;
+      }).join("")}</div></div>`).join("")}</div>`;
+  document.title = title + " · NYC Repertory";
+  refreshBookmarkUI();
+}
+
+
+// ================= friends =================
+const COLORS = ["#2563eb", "#16a34a", "#d97706", "#7c3aed", "#0d9488", "#db2777", "#4b5563"];
+let PROFILE = null, FRIENDS = new Map(), REQS = new Map(), SOC_UNSUB = [], FR_UNSUB = new Map(), FR_ERR = "";
+let PENDING_ADD = new URLSearchParams(location.search).get("add");
+const hideSet = () => { try { return new Set(JSON.parse(localStorage.getItem("nycrep-hidefriends") || "[]")); } catch (e) { return new Set(); } };
+const saveHide = set => { try { localStorage.setItem("nycrep-hidefriends", JSON.stringify([...set])); } catch (e) {} };
+const inviteLink = () => PROFILE && PROFILE.username ? `${location.origin}${location.pathname}?add=${encodeURIComponent(PROFILE.username)}` : "";
+const friendName = f => (f.profile && (f.profile.name || "@" + f.profile.username)) || "Friend";
+
+function stopSocial() {
+  SOC_UNSUB.forEach(u => u()); SOC_UNSUB = [];
+  FR_UNSUB.forEach(u => u()); FR_UNSUB = new Map();
+  PROFILE = null; FRIENDS = new Map(); REQS = new Map();
+  drawFriends();
+}
+
+async function startSocial(user) {
+  const {db, doc, setDoc, onSnapshot, collection, getDoc} = FB;
+  await setDoc(doc(db, "profiles", user.uid), {name: (user.displayName || "").slice(0, 100), photo: (user.photoURL || "").slice(0, 500)}, {merge: true}).catch(() => {});
+  SOC_UNSUB.push(onSnapshot(doc(db, "profiles", user.uid), snap => { PROFILE = snap.data() || {}; drawFriends(); handlePendingAdd(); }));
+  SOC_UNSUB.push(onSnapshot(collection(db, "users", user.uid, "requests"), snap => {
+    REQS = new Map(snap.docs.map(d => [d.id, d.data()])); drawFriends();
+  }, () => {}));
+  SOC_UNSUB.push(onSnapshot(collection(db, "users", user.uid, "friends"), async snap => {
+    const ids = snap.docs.map(d => d.id), hidden = hideSet();
+    for (const [fid, u] of FR_UNSUB) if (!ids.includes(fid)) { u(); FR_UNSUB.delete(fid); }
+    const next = new Map();
+    const ordered = snap.docs.map(d => ({id: d.id, since: d.data().since || ""})).sort((a, b) => a.since.localeCompare(b.since));
+    for (const [i, {id, since}] of ordered.entries()) {
+      const old = FRIENDS.get(id);
+      const profile = old ? old.profile : (await getDoc(doc(db, "profiles", id)).then(p => p.data()).catch(() => null)) || {};
+      next.set(id, {since, profile, color: COLORS[i % COLORS.length], show: !hidden.has(id), bms: old ? old.bms : new Map()});
+    }
+    FRIENDS = next;
+    FRIENDS.forEach((f, fid) => syncFriendBookmarks(fid));
+    drawFriends(); if (!$("want").hidden) drawWant();
+  }, () => {}));
+}
+
+function syncFriendBookmarks(fid) {
+  const f = FRIENDS.get(fid);
+  if (f && f.show && !FR_UNSUB.has(fid)) {
+    FR_UNSUB.set(fid, FB.onSnapshot(FB.collection(FB.db, "users", fid, "bookmarks"), snap => {
+      const cur = FRIENDS.get(fid); if (!cur) return;
+      cur.bms = new Map(snap.docs.map(d => [d.id, d.data()]));
+      if (!$("want").hidden) drawWant();
+    }, () => { toast(`Couldn't load ${friendName(f)}'s saved screenings`); }));
+  } else if (f && !f.show && FR_UNSUB.has(fid)) {
+    FR_UNSUB.get(fid)(); FR_UNSUB.delete(fid); f.bms = new Map();
+  }
+}
+
+async function setUsername(raw) {
+  const name = raw.trim().toLowerCase().replace(/^@/, "");
+  if (!/^[a-z0-9_]{3,20}$/.test(name)) { FR_ERR = "Use 3–20 letters, numbers or underscores."; drawFriends(); return; }
+  const {db, doc, runTransaction} = FB, uid = USER.uid, old = PROFILE && PROFILE.username;
+  if (name === old) return;
+  try {
+    await runTransaction(db, async tx => {
+      const taken = await tx.get(doc(db, "usernames", name));
+      if (taken.exists() && taken.data().uid !== uid) throw new Error("taken");
+      if (!taken.exists()) tx.set(doc(db, "usernames", name), {uid});
+      if (old) tx.delete(doc(db, "usernames", old));
+      tx.set(doc(db, "profiles", uid), {username: name, name: (USER.displayName || "").slice(0, 100), photo: (USER.photoURL || "").slice(0, 500)});
+    });
+    FR_ERR = ""; toast(`Your username is @${name}`);
+  } catch (e) {
+    FR_ERR = e.message === "taken" ? `@${name} is taken. Try another.` : "Couldn't save the username. Try again.";
+    drawFriends();
+  }
+}
+
+async function sendRequest(username) {
+  const {db, doc, getDoc, setDoc} = FB, me = USER.uid;
+  const u = await getDoc(doc(db, "usernames", username.toLowerCase())).catch(() => null);
+  if (!u || !u.exists()) { toast(`No one has the username @${username}`); return false; }
+  const uid = u.data().uid;
+  if (uid === me) { toast("That's you"); return false; }
+  if (FRIENDS.has(uid)) { toast(`You're already friends with @${username}`); return false; }
+  if (REQS.has(uid)) { await acceptRequest(uid); return true; }    // they already asked you: just accept
+  await setDoc(doc(db, "users", uid, "requests", me), {from: me, username: PROFILE.username || "", name: (USER.displayName || "").slice(0, 100),
+    photo: (USER.photoURL || "").slice(0, 500), at: new Date().toISOString()});
+  toast(`Friend request sent to @${username}`);
+  return true;
+}
+
+async function acceptRequest(fid) {
+  const {db, doc, writeBatch} = FB, me = USER.uid, since = new Date().toISOString();
+  const b = writeBatch(db);
+  b.set(doc(db, "users", me, "friends", fid), {since});
+  b.set(doc(db, "users", fid, "friends", me), {since});
+  b.delete(doc(db, "users", me, "requests", fid));
+  await b.commit().then(() => { const s = hideSet(); s.delete(fid); saveHide(s); toast("Friend added"); }).catch(() => toast("Couldn't accept. Try again."));
+}
+
+async function removeFriend(fid) {
+  const {db, doc, writeBatch} = FB, me = USER.uid;
+  const b = writeBatch(db);
+  b.delete(doc(db, "users", me, "friends", fid));
+  b.delete(doc(db, "users", fid, "friends", me));
+  await b.commit().then(() => toast("Friend removed")).catch(() => toast("Couldn't remove. Try again."));
+}
+
+function handlePendingAdd() {
+  if (!PENDING_ADD) return;
+  if (location.hash !== "#want") location.hash = "want";
+  drawFriends();
+}
+
+function drawFriends() {
+  const el = $("friends"); if (!el) return;
+  if (!FB) { el.innerHTML = ""; return; }
+  const add = PENDING_ADD ? esc(PENDING_ADD) : "";
+  if (!USER) {
+    el.innerHTML = `<h4>Friends</h4>${add ? `<div class="banner">Sign in to send a friend request to <b>@${add}</b>.</div>` : ""}<p class="sub">Sign in to add friends and see what they've saved on your calendar.</p><button class="pri" data-act="signin">Sign in with Google</button>`;
+    return;
+  }
+  if (!PROFILE) { el.innerHTML = `<h4>Friends</h4><p class="sub">Loading…</p>`; return; }
+  const uname = PROFILE.username;
+  const banner = add ? (uname
+      ? `<div class="banner">Send a friend request to <b>@${add}</b>? <div class="inv"><button class="pri" data-act="send">Send request</button><button data-act="cancel">Cancel</button></div></div>`
+      : `<div class="banner">Pick your username below first, so <b>@${add}</b> knows who's asking.</div>`) : "";
+  const me = uname
+    ? `<p class="sub">Your username is <b>@${esc(uname)}</b> · <a href="#" data-act="rename">change</a></p>
+       <div class="sub" style="margin:0">Share your invite link. When a friend opens it and signs in, they can send you a request.</div>
+       <div class="inv"><input type="text" readonly id="invLink" value="${esc(inviteLink())}" aria-label="Your invite link"><button data-act="copy">Copy</button></div>
+       <div class="sub" style="margin:10px 0 0">Or add a friend by their username.</div>
+       <div class="inv"><input type="text" id="addIn" maxlength="21" placeholder="their username" aria-label="Friend's username" autocomplete="off"><button data-act="add">Send request</button></div>`
+    : `<p class="sub">Choose a username so friends can recognize you.</p>`;
+  const editing = !uname || drawFriends.renaming;
+  const form = editing ? `<div class="inv"><input type="text" id="unameIn" maxlength="21" placeholder="username" value="${esc(uname || "")}" aria-label="Username" autocomplete="off"><button class="pri" data-act="saveName">Save</button></div>${FR_ERR ? `<div class="err">${esc(FR_ERR)}</div>` : ""}` : "";
+  const reqs = [...REQS.entries()].map(([fid, r]) => `<div class="row">${r.photo ? `<img src="${esc(r.photo)}" alt="" referrerpolicy="no-referrer">` : ""}
+      <div class="who">${esc(r.name || "Someone")}<small>${r.username ? "@" + esc(r.username) + " · " : ""}wants to be friends</small></div>
+      <button class="pri" data-act="accept" data-id="${esc(fid)}">Accept</button><button data-act="decline" data-id="${esc(fid)}">Decline</button></div>`).join("");
+  const fr = [...FRIENDS.entries()].map(([fid, f]) => `<div class="row"><span class="sw" style="background:${f.color}"></span>
+      <div class="who">${esc(friendName(f))}<small>${f.profile && f.profile.username ? "@" + esc(f.profile.username) : ""}</small></div>
+      <label class="tog"><input type="checkbox" data-act="show" data-id="${esc(fid)}" ${f.show ? "checked" : ""}>On calendar</label>
+      <button data-act="unfriend" data-id="${esc(fid)}" aria-label="Remove ${esc(friendName(f))}">Remove</button></div>`).join("");
+  el.innerHTML = `<h4>Friends</h4>${banner}${me}${form}
+    ${reqs ? `<p class="sub" style="margin-top:14px"><b>Requests</b></p>${reqs}` : ""}
+    <p class="sub" style="margin-top:14px"><b>${FRIENDS.size ? "Your friends" : "No friends added yet"}</b></p>${fr}`;
+}
+
+function bindFriends() {
+  $("friends").addEventListener("click", async e => {
+    const t = e.target.closest("[data-act]"); if (!t) return;
+    const act = t.dataset.act, id = t.dataset.id;
+    if (act === "show") return;                         // handled by change
+    e.preventDefault();
+    if (act === "signin") return $("acct").querySelector("#signIn")?.click();
+    if (act === "rename") { drawFriends.renaming = true; drawFriends(); $("unameIn")?.focus(); return; }
+    if (act === "add") { const v = ($("addIn").value || "").trim().replace(/^@/, ""); if (!/^[a-z0-9_]{3,20}$/i.test(v)) { toast("Enter a username: 3–20 letters, numbers or underscores"); return; } if (await sendRequest(v)) $("addIn").value = ""; return; }
+    if (act === "saveName") { drawFriends.renaming = false; return setUsername($("unameIn").value); }
+    if (act === "copy") {
+      const inp = $("invLink");
+      try { await navigator.clipboard.writeText(inp.value); toast("Invite link copied"); } catch (err) { inp.select(); toast("Select the link and copy it"); }
+      return;
+    }
+    if (act === "send") { const name = PENDING_ADD; PENDING_ADD = null; history.replaceState(null, "", location.pathname + location.hash); drawFriends(); await sendRequest(name); return; }
+    if (act === "cancel") { PENDING_ADD = null; history.replaceState(null, "", location.pathname + location.hash); drawFriends(); return; }
+    if (act === "accept") return acceptRequest(id);
+    if (act === "decline") return FB.deleteDoc(FB.doc(FB.db, "users", USER.uid, "requests", id)).then(() => toast("Request declined"));
+    if (act === "unfriend") return removeFriend(id);
+  });
+  $("friends").addEventListener("change", e => {
+    const t = e.target.closest('[data-act="show"]'); if (!t) return;
+    const f = FRIENDS.get(t.dataset.id); if (!f) return;
+    f.show = t.checked;
+    const set = hideSet(); t.checked ? set.delete(t.dataset.id) : set.add(t.dataset.id); saveHide(set);
+    syncFriendBookmarks(t.dataset.id); drawWant();
+  });
+  $("friends").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "addIn") { e.preventDefault(); $("friends").querySelector('[data-act="add"]')?.click(); return; }
+    if (e.key === "Enter" && e.target.id === "unameIn") { drawFriends.renaming = false; setUsername(e.target.value); } });
+}
+
+function saveFromBookmark(b) {
+  REF.set(b.id, {r: {t: b.t, d: b.d, title: b.title, fmt: b.fmt, fc: b.fc, note: b.note, url: b.url}, m: b.m, tag: b.tag});
+  toggleBookmark(b.id);
+}
+
 // ---------- the month calendar ----------
 function drawWant() {
   const today = nyToday(), all = [...BM.values()];
   const byDay = {}; all.forEach(b => (byDay[b.d] ||= []).push(b));
+  const fDays = {};               // day -> Set of friend ids with something saved
+  FRIENDS.forEach((f, fid) => { if (f.show) f.bms.forEach(b => (fDays[b.d] ||= new Set()).add(fid)); });
   if (!CAL) {
     const next = all.map(b => b.d).filter(d => d >= today).sort()[0];
     CAL = (next || today).slice(0, 7);
@@ -356,36 +624,51 @@ function drawWant() {
   const cells = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(w => `<div class="wk">${w}</div>`);
   for (let i = 0; i < first.getDay(); i++) cells.push(`<div class="cd blank"></div>`);
   for (let d = 1; d <= days; d++) {
-    const iso = `${CAL}-${String(d).padStart(2, "0")}`, n = (byDay[iso] || []).length;
-    const cls = ["cd", n ? "has" : "", iso < today ? "past" : "", iso === today ? "today" : ""].join(" ");
-    cells.push(`<button class="${cls}" data-day="${iso}" aria-pressed="${iso === PICK}" aria-label="${new Date(iso + "T12:00:00").toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"})}${n ? `, ${n} saved` : ""}"><span class="dn">${d}</span>${n ? `<span class="ct">${n} saved</span>` : ""}</button>`);
+    const iso = `${CAL}-${String(d).padStart(2, "0")}`, n = (byDay[iso] || []).length, fs = [...(fDays[iso] || [])];
+    const cls = ["cd", n ? "has" : fs.length ? "fhas" : "", iso < today ? "past" : "", iso === today ? "today" : ""].join(" ");
+    const dots = (n || fs.length) ? `<span class="dots">${n ? `<span class="dot me"></span>` : ""}${fs.map(fid => `<span class="dot" style="background:${FRIENDS.get(fid).color}"></span>`).join("")}</span>` : "";
+    const who = fs.map(fid => friendName(FRIENDS.get(fid))).join(", ");
+    cells.push(`<button class="${cls}" data-day="${iso}" aria-pressed="${iso === PICK}" aria-label="${new Date(iso + "T12:00:00").toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"})}${n ? `, ${n} saved` : ""}${who ? `, also saved by ${esc(who)}` : ""}"><span class="dn">${d}</span>${n ? `<span class="ct">${n} saved</span>` : ""}${dots}</button>`);
   }
   $("calGrid").innerHTML = cells.join("");
   const upcoming = all.filter(b => b.d >= today).length;
   $("calHint").textContent = !all.length ? "Nothing saved yet. Tap a showtime on the Schedule to add it here."
     : `${upcoming} upcoming screening${upcoming === 1 ? "" : "s"} saved${USER ? "" : " on this device. Sign in to keep them on every device"}.`;
   drawDay(PICK, byDay[PICK] || []);
+  drawFriends();
 }
 
-function drawDay(iso, list) {
+function drawDay(iso, mine) {
+  const merged = new Map();
+  mine.forEach(b => merged.set(b.id, {b, mine: true, friends: []}));
+  FRIENDS.forEach((f, fid) => { if (!f.show) return; f.bms.forEach(b => { if (b.d !== iso) return;
+    if (!merged.has(b.id)) merged.set(b.id, {b, mine: false, friends: []}); merged.get(b.id).friends.push(fid); }); });
+  const list = [...merged.values()];
   const nice = new Date(iso + "T12:00:00").toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"});
   const listed = new Set(), inWindow = DATA.screenings.some(r => r.d === iso);
   DATA.screenings.filter(r => r.d === iso).forEach(r => r.times.forEach(([m]) => listed.add(bmId(r, m))));
-  list.sort((a, b) => norm(a.m) - norm(b.m));
-  $("wantList").innerHTML = `<h3>${esc(nice)}<small>${list.length ? `${list.length} saved screening${list.length === 1 ? "" : "s"}` : "No saved screenings this day"}</small></h3>` +
-    list.map(b => {
+  list.sort((a, b) => norm(a.b.m) - norm(b.b.m));
+  const nMine = list.filter(x => x.mine).length, nFr = list.length - nMine;
+  $("wantList").innerHTML = `<h3>${esc(nice)}<small>${list.length ? `${nMine} saved by you${nFr ? ` · ${nFr} more by friends` : ""}` : "No saved screenings this day"}</small></h3>` +
+    list.map(({b, mine: isMine, friends}) => {
       const cls = {"35mm":"f35","70mm":"f70","16mm":"f16"}[b.fc] || "";
       const gone = inWindow && !listed.has(b.id) ? `<div class="gone">No longer listed by the theater; check its site in case the time changed.</div>` : "";
-      return `<div class="bk"><div class="bt">${esc(lab(b.m))}</div>
+      const also = friends.length ? `<div class="also">${friends.map(fid => `<span class="chipf" style="background:${FRIENDS.get(fid).color}">${esc(friendName(FRIENDS.get(fid)))}</span>`).join("")}</div>` : "";
+      return `<div class="bk${isMine ? "" : " friendonly"}"><div class="bt">${esc(lab(b.m))}</div>
         <div><a class="ft" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>${b.fmt ? `<span class="tag ${cls}">${esc(b.fmt)}</span>` : ""}
-          <div class="bth">${esc(b.theater)}${b.tag ? " · " + esc(b.tag) : ""}${b.note ? " · " + esc(b.note) : ""}</div>${gone}</div>
-        <button class="rm" data-rm="${esc(b.id)}">Remove</button></div>`;
+          <div class="bth">${esc(b.theater)}${b.tag ? " · " + esc(b.tag) : ""}${b.note ? " · " + esc(b.note) : ""}</div>${gone}${also}</div>
+        ${isMine ? `<button class="rm" data-rm="${esc(b.id)}">Remove</button>` : `<button class="rm" data-save="${esc(b.id)}">Save too</button>`}</div>`;
     }).join("");
 }
 
 function showView() {
   const want = location.hash === "#want";
-  $("want").hidden = !want; $("out").hidden = want; $("bar").hidden = want;
+  const fk = location.hash.startsWith("#film-") ? SLUG2FK.get(location.hash.slice(1)) : null;
+  const film = !!fk;
+  $("filmView").hidden = !film;
+  $("want").hidden = !want || film; $("out").hidden = want || film; $("bar").hidden = want || film;
+  if (film) { drawFilm(fk); window.scrollTo(0, 0); } else document.title = "NYC Repertory Screenings";
+  if (!film && !want && showView.y != null) { const y = showView.y; showView.y = null; requestAnimationFrame(() => window.scrollTo(0, y)); }
   $("tabWant").setAttribute("aria-current", want ? "page" : "false");
   $("tabSched").setAttribute("aria-current", want ? "false" : "page");
   if (want) drawWant();
@@ -408,6 +691,7 @@ async function initFirebase() {
     FB = {...auth, ...fs, auth: auth.getAuth(fbApp), db: fs.getFirestore(fbApp)};
     FB.onAuthStateChanged(FB.auth, async user => {
       if (UNSUB) { UNSUB(); UNSUB = null; }
+      stopSocial();
       USER = user;
       if (user) {
         const local = readLocal();
@@ -420,11 +704,12 @@ async function initFirebase() {
           BM = new Map(snap.docs.map(d => [d.id, d.data()]));
           refreshBookmarkUI();
         }, () => toast("Couldn't load your saved screenings"));
+        startSocial(user).catch(() => {});
       } else {
         BM = new Map(readLocal().map(b => [b.id, b]));
         refreshBookmarkUI();
       }
-      drawAcct();
+      drawAcct(); drawFriends();
     });
   } catch (e) {
     FB = null; drawAcct();   // sign-in unavailable; bookmarks still work on this device
@@ -433,14 +718,20 @@ async function initFirebase() {
 
 function bindBookmarks() {
   BM = new Map(readLocal().map(b => [b.id, b]));
-  $("out").addEventListener("click", e => { const b = e.target.closest(".tb[data-b]"); if (b) toggleBookmark(b.dataset.b); });
+  $("out").addEventListener("click", e => { const b = e.target.closest(".tb[data-b]"); if (b) toggleBookmark(b.dataset.b);
+    if (e.target.closest('a[href^="#film-"]')) showView.y = window.scrollY; });
+  $("filmView").addEventListener("click", e => { const b = e.target.closest(".tb[data-b]"); if (b) toggleBookmark(b.dataset.b);
+    if (e.target.id === "filmBack") { if (showView.y != null) history.back(); else location.hash = ""; } });
   $("tabSched").addEventListener("click", () => { history.replaceState(null, "", location.pathname + location.search); showView(); });
   $("tabWant").addEventListener("click", () => { location.hash = "want"; });
   window.addEventListener("hashchange", showView);
   $("calPrev").addEventListener("click", () => { const [y, m] = CAL.split("-").map(Number); const d = new Date(y, m - 2, 1); CAL = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; drawWant(); });
   $("calNext").addEventListener("click", () => { const [y, m] = CAL.split("-").map(Number); const d = new Date(y, m, 1); CAL = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; drawWant(); });
   $("calGrid").addEventListener("click", e => { const c = e.target.closest("[data-day]"); if (!c) return; PICK = c.dataset.day; drawWant(); });
-  $("wantList").addEventListener("click", e => { const r = e.target.closest("[data-rm]"); if (!r) return;
+  $("wantList").addEventListener("click", e => {
+    const sv = e.target.closest("[data-save]");
+    if (sv) { for (const f of FRIENDS.values()) { const b = f.bms.get(sv.dataset.save); if (b) { saveFromBookmark(b); break; } } return; }
+    const r = e.target.closest("[data-rm]"); if (!r) return;
     const id = r.dataset.rm; if (!REF.has(id)) REF.set(id, null); toggleBookmark(id); });
   $("acct").addEventListener("click", async e => {
     if (e.target.id === "signOut") { await FB.signOut(FB.auth); toast("Signed out"); return; }
@@ -452,11 +743,20 @@ function bindBookmarks() {
       else if (!/popup-closed-by-user|cancelled-popup-request/.test(err.code || "")) toast("Sign-in didn't work: " + (err.code || "unknown error"));
     }
   });
+  bindFriends();
   refreshBookmarkUI();
   initFirebase();
+  if (PENDING_ADD && location.hash !== "#want") location.hash = "want";
 }
 
-function render() { drawFilters(); drawSlot(); drawList(); save(); refreshBookmarkUI(); }
+function setStick() {
+  const bar = $("bar"), pinned = getComputedStyle(bar).position === "sticky" && !bar.hidden;
+  document.documentElement.style.setProperty("--stick", (pinned ? bar.offsetHeight : 0) + "px");
+  const dh = document.querySelector(".dh");
+  if (dh) document.documentElement.style.setProperty("--dayh", dh.offsetHeight + "px");
+}
+const stickRO = new ResizeObserver(setStick);
+function render() { drawFilters(); drawSlot(); drawList(); save(); refreshBookmarkUI(); setStick(); }
 
 function bind() {
   ["lo", "hi"].forEach(id => { const el = $(id); el.min = MIN; el.max = MAX; el.step = STEP; });
@@ -479,12 +779,14 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
   d.closed = (d.closed || []).filter(c => c.date >= today && c.date <= last);
   d.screenings.forEach(r => { const k = filmKey(r); if (!RUNS.has(k)) RUNS.set(k, new Set()); RUNS.get(k).add(r.d); });
   DATA = d; d.theaters.forEach(t => TH[t.id] = t);
+  FILMS = d.films || {};
+  d.screenings.forEach(r => SLUG2FK.set(slugOf(fkOf(r)), fkOf(r)));
   S = load(); S.lo = MIN; S.hi = MAX;
   const valid = new Set(d.screenings.map(r => r.d));
   S.days = S.days.filter(x => valid.has(x));
   const when = new Date(d.updated);
   $("upd").textContent = `Schedules updated ${when.toLocaleString("en-US", {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})} from ${d.theaters.length} theater websites.`;
-  bind(); bindBookmarks(); render(); showView();
+  bind(); bindBookmarks(); render(); showView(); stickRO.observe($("bar")); window.addEventListener("resize", setStick);
 }).catch(() => { $("out").innerHTML = `<div class="empty"><b>Couldn't load schedules</b>Refresh the page to try again.</div>`; $("sum").textContent = ""; });
 }
 </script>

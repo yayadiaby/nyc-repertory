@@ -19,6 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 
 from common import NY, THEATERS, UA, Window, format_category, get, time_label
+import sources
+from films import enrich
 from sources import SOURCES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,7 +43,7 @@ def load_previous(where: str | None) -> dict:
 def to_rows(screenings):
     merged = {}
     for s in screenings:
-        k = (s.theater, s.date, s.title, s.fmt, s.note, s.url)
+        k = (s.theater, s.date, s.title, s.fmt, s.note, s.url, s.year, s.director)
         if k in merged:
             merged[k].times = sorted(set(merged[k].times + s.times))
         else:
@@ -53,7 +55,8 @@ def to_rows(screenings):
             continue
         rows.append({"t": s.theater, "d": s.date.isoformat(), "title": s.title, "fmt": s.fmt,
                      "fc": format_category(s.fmt), "note": s.note, "url": s.url,
-                     "times": [[m, time_label(m), tag] for m, tag in times]})
+                     "times": [[m, time_label(m), tag] for m, tag in times],
+                     "_y": s.year, "_dir": s.director})
     return rows
 
 
@@ -117,6 +120,10 @@ def main():
                     alerts.append(f"- **{name}** returned {n} screenings, down from {before} last time. "
                                   f"The site may have changed; worth a look at {THEATERS[tid][2]}")
         browser.close()
+    film_data = enrich(rows, prev, sources.WARNINGS)
+    for r in rows:                      # drop matching hints so they never reach the site
+        r.pop("_y", None); r.pop("_dir", None)
+    alerts += [f"- **Partial:** {m}" for m in sources.WARNINGS]
 
     data = {
         "updated": now.isoformat(timespec="minutes"),
@@ -126,6 +133,7 @@ def main():
         "stale": stale,
         "counts": counts,
         "last_success": last_success,
+        **film_data,
         "screenings": sorted(rows, key=lambda r: (r["d"], r["t"], r["times"][0][0] if r["times"] else 0)),
     }
     SITE.mkdir(exist_ok=True)

@@ -25,6 +25,7 @@ from common import (NY, Screening, Window, find_format, get, infer_date, month_n
                     parse_time, smart_title)
 
 WD = r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"
+WARNINGS: list[str] = []   # partial problems (a theater came back, but incomplete); collect.py alerts on these
 
 
 def soup(html: str) -> BeautifulSoup:
@@ -116,6 +117,8 @@ def filmforum(w: Window, ctx):
                 series_urls[a["href"].split("#")[0]] = smart_title(name)
     for surl, sname in series_urls.items():
         s = soup(get(surl if surl.startswith("http") else site + surl))
+        for junk in s.select(".showtimes-table, .sidebar, #sidebar, aside, [class*=sidebar], [id*=sidebar], header, footer, nav"):
+            junk.decompose()
         for a in s.select('a[href*="/film/"]'):
             u = a["href"].split("#")[0].split("?")[0]
             film_urls.add(u)
@@ -151,7 +154,7 @@ def filmforum(w: Window, ctx):
     cal = []  # (date, TITLE, mins, oc)
     page = ctx.new_page()
     page.goto("https://my.filmforum.org/events", wait_until="domcontentloaded", timeout=60000)
-    page.wait_for_timeout(3000)
+    _ff_wait(page)
     for _ in range(3):
         cal += _ff_parse_calendar(page.inner_text("body"), w)
         last = max((c[0] for c in cal), default=w.start)
@@ -161,7 +164,21 @@ def filmforum(w: Window, ctx):
         if not nxt.count():
             break
         nxt.click()
-        page.wait_for_timeout(3000)
+        _ff_wait(page)
+    if not cal:
+        # fallback: each film's own ticket page lists every performance
+        diag = f"title {page.title()!r}"
+        for u in pages:
+            slug = u.rstrip("/").rsplit("/", 1)[-1]
+            try:
+                page.goto(f"https://my.filmforum.org/events/{slug}", wait_until="domcontentloaded", timeout=45000)
+                _ff_wait(page, 15000)
+                cal += _ff_parse_calendar(page.inner_text("body"), w)
+            except Exception:  # noqa: BLE001
+                continue
+        if not cal:
+            WARNINGS.append(f"Film Forum: the ticketing calendar didn't load ({diag}), so only times printed on "
+                            "film pages were collected; current runs may be missing.")
     page.close()
 
     # attach each calendar showtime to a film page: exact date+time first, then closest title
@@ -191,6 +208,15 @@ def filmforum(w: Window, ctx):
     for d, title, mins, tag, fmt, note, url in out_rows:
         grouped[(d, title, fmt, note, url)].append((mins, tag))
     return [Screening("filmforum", d, t, sorted(set(ts)), f, n, u) for (d, t, f, n, u), ts in grouped.items()], []
+
+
+def _ff_wait(page, ms: int = 30000):
+    """Wait until showtimes (e.g. '12:15PM') have rendered on the ticketing site."""
+    try:
+        page.wait_for_function(r"() => /\d{1,2}:\d\d\s?[AP]M/.test(document.body.innerText)", timeout=ms)
+    except Exception:  # noqa: BLE001
+        pass
+    page.wait_for_timeout(1500)
 
 
 def _ff_parse_calendar(text: str, w: Window):
@@ -258,7 +284,10 @@ def metrograph(w: Window, ctx):
                 note = re.sub(r"\s*on \w+day, \w+ \d{1,2}(st|nd|rd|th)?", "", t)
             times = [(parse_time(x.get_text()), "") for x in it.select(".showtimes a")]
             title = re.sub(r"\s*\[(4K DCP|35mm)\]\s*$", "", a.get_text(strip=True))
-            out.append(Screening("metrograph", d, title, [t for t in times if t[0] is not None], fmt, note, a["href"]))
+            parts = [p.strip() for p in meta.get_text(strip=True).split("/")] if meta else []
+            yr = next((p for p in parts if re.fullmatch(r"(18|19|20)\d\d", p)), "")
+            out.append(Screening("metrograph", d, title, [t for t in times if t[0] is not None], fmt, note, a["href"],
+                                 yr, parts[0] if parts and not re.search(r"\d", parts[0]) else ""))
     return out, closed
 
 
@@ -305,6 +334,8 @@ def ifc(w: Window, ctx):
         text = re.sub(r"\s+", " ", s.get_text(" "))
         m = re.search(r"Format (.+?) (Distributor|Director|Country|Language|Cast|Year|Running)", text)
         fmt = m.group(1).strip() if m else ""
+        ym = re.search(r"\bYear ((?:18|19|20)\d\d)\b", text)
+        dm_ = re.search(r"\bDirector (.+?) (?:Cast|Country|Language|Format|Distributor|Year|Running|Buy|$)", text)
         notes = {}
         for li in s.select(".schedule-list > li"):
             strong = li.select_one(".details strong")
@@ -323,7 +354,7 @@ def ifc(w: Window, ctx):
                 if t is not None and d in w:
                     out[(slug, d)].append((t, ""))
                     seen.add((slug, d, t))
-        meta[slug] = (title, fmt, url, notes)
+        meta[slug] = (title, fmt, url, notes, ym.group(1) if ym else "", dm_.group(1).strip()[:80] if dm_ else "")
     # this week's grid on the homepage (covers films whose pages omit the current week)
     for day in home.select(".daily-schedule"):
         h3 = day.select_one("h3")
@@ -338,7 +369,7 @@ def ifc(w: Window, ctx):
             if not a:
                 continue
             slug = a["href"].split("/films/")[1].split("/")[0]
-            meta.setdefault(slug, (a.get_text(strip=True), "", a["href"], {}))
+            meta.setdefault(slug, (a.get_text(strip=True), "", a["href"], {}, "", ""))
             for t_el in li.select(".times a"):
                 t = parse_time(t_el.get_text())
                 if t is not None and (slug, d, t) not in seen:
@@ -346,8 +377,8 @@ def ifc(w: Window, ctx):
                     seen.add((slug, d, t))
     res = []
     for (slug, d), times in out.items():
-        title, fmt, url, notes = meta[slug]
-        res.append(Screening("ifc", d, title, sorted(set(times)), fmt, notes.get(d, ""), url))
+        title, fmt, url, notes, yr, director = meta[slug]
+        res.append(Screening("ifc", d, title, sorted(set(times)), fmt, notes.get(d, ""), url, yr, director))
     return res, []
 
 
@@ -366,7 +397,10 @@ async (endIso) => {
     if (m) { const now = new Date(); let d = new Date(now.getFullYear(), months[m[1]], +m[2]);
              if (d < new Date(now.getFullYear(), now.getMonth()-6, 1)) d.setFullYear(d.getFullYear()+1);
              if (d.toISOString().slice(0,10) > endIso) break; }
-    b.click(); await sleep(2500);
+    const before = document.querySelectorAll('a[href*="/calendar/events/"]').length;
+    b.click();
+    for (let k = 0; k < 20; k++) { await sleep(500); if (document.querySelectorAll('a[href*="/calendar/events/"]').length > before) break; }
+    await sleep(800);
   }
   return [...document.querySelectorAll('a[href*="/calendar/events/"]')].map(e => ({
     day: (e.closest('ul')?.parentElement?.previousElementSibling?.innerText || '').replace(/\s+/g,' ').trim(),
@@ -376,11 +410,15 @@ async (endIso) => {
 """
 
 MOMA_FMT_JS = r"""
-async (ids) => Object.fromEntries(await Promise.all(ids.map(async id => {
-  try { const t = (await (await fetch('/calendar/events/' + id)).text())
-          .replace(/<script[\s\S]*?<\/script>/g,'').replace(/<[^>]+>/g,' ');
-        return [id, [...new Set((t.match(/\b(35mm|16mm|70mm|DCP|4K|digital)\b/gi) || []).map(x => x.toLowerCase()))]]; }
-  catch (e) { return [id, []]; } })))
+async (ids) => { const out = {}; const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (const id of ids) {
+    try { const r = await fetch('/calendar/events/' + id, {credentials: 'same-origin'});
+          const t = (await r.text()).replace(/<script[\s\S]*?<\/script>/g,'').replace(/<[^>]+>/g,' ');
+          out[id] = r.ok ? [...new Set((t.match(/\b(35mm|16mm|70mm|DCP|4K|digital)\b/gi) || []).map(x => x.toLowerCase()))] : []; }
+    catch (e) { out[id] = []; }
+    await sleep(400);
+  }
+  return out; }
 """
 
 
@@ -427,23 +465,31 @@ def moma(w: Window, ctx):
         ps = r["ps"]
         title = ps[0]
         tm = re.match(r"^(.*?)\. ((?:19|20)\d\d)\. (?:Written and directed|Directed) by (.*)$", title)
+        hint_y, hint_d = "", ""
         if tm:
             title = f"{tm.group(1)} ({tm.group(2)}, {tm.group(3)})"
+            hint_y, hint_d = tm.group(2), tm.group(3).split(",")[0].strip()
         t = parse_time(ps[1]) if len(ps) > 1 else None
         venue = next((p for p in ps if p.startswith("MoMA") or p.startswith("Education")), "").replace("MoMA, ", "")
         extra = [p for p in ps[2:] if p != venue and not p.startswith("Film") and not p.startswith("MoMA")]
         note = " · ".join([venue] + extra) if venue else " · ".join(extra)
         eid = r["href"].rstrip("/").split("/")[-1]
         ids.add(eid)
-        parsed.append((d, title, t, note, eid))
+        parsed.append((d, title, t, note, eid, hint_y, hint_d))
     fmts = page.evaluate(MOMA_FMT_JS, sorted(ids)) if ids else {}
     page.close()
+    if ids and not any(fmts.values()):
+        WARNINGS.append("MoMA: showtimes collected, but none of the event pages returned a format.")
+    last = max((p[0] for p in parsed), default=None)
+    if last and (w.end - last).days > 3:
+        WARNINGS.append(f"MoMA: listings stop at {last:%b %-d}; the 'Show more events' loading may have stalled.")
     groups = defaultdict(list)
-    for d, title, t, note, eid in parsed:
+    for d, title, t, note, eid, hy, hd in parsed:
         if t is not None:
-            groups[(d, title, note, eid)].append((t, ""))
+            groups[(d, title, note, eid, hy, hd)].append((t, ""))
     return [Screening("moma", d, title, sorted(set(ts)), _moma_format(fmts.get(eid, [])), note,
-                      f"https://www.moma.org/calendar/events/{eid}") for (d, title, note, eid), ts in groups.items()], []
+                      f"https://www.moma.org/calendar/events/{eid}", hy, hd)
+            for (d, title, note, eid, hy, hd), ts in groups.items()], []
 
 
 # ======================================================================= Roxy
@@ -537,8 +583,9 @@ def momi(w: Window, ctx):
             if not note:
                 qm = re.search(r"(Q&A with [^.]{3,60}|introduced by [^.]{3,60})", desc, re.I)
                 note = qm.group(1).strip() if qm else ""
-            groups[(d, title, find_format(desc), note, g("URL"))].append((mins, ""))
-    return [Screening("momi", d, t, sorted(ts), f, n, u) for (d, t, f, n, u), ts in groups.items()], []
+            hm = re.search(r"Dir\. ([^.]+?)\. ((?:18|19|20)\d\d)", desc)
+            groups[(d, title, find_format(desc), note, g("URL"), hm.group(2) if hm else "", hm.group(1) if hm else "")].append((mins, ""))
+    return [Screening("momi", d, t, sorted(ts), f, n, u, y, dr) for (d, t, f, n, u, y, dr), ts in groups.items()], []
 
 
 # =================================================================== Angelika

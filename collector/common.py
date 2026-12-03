@@ -36,6 +36,8 @@ class Screening:
     fmt: str = ""
     note: str = ""
     url: str = ""
+    year: str = ""        # hints for matching the film on TMDB (not shown on the site)
+    director: str = ""
 
 
 class Window:
@@ -114,8 +116,10 @@ def smart_title(s: str) -> str:
         elif w in {"ii", "iii", "iv", "vi", "vii", "xi", "nyc", "usa", "ffjr"}:
             out.append(w.upper())
         else:
-            out.append(re.sub(r"(^|[-/(“\"'’])([a-zà-ÿ])", lambda m: m.group(1) + m.group(2).upper(), w))
-    return " ".join(out)
+            out.append(re.sub(r"(^|[-/(“\"])([a-zà-ÿ])", lambda m: m.group(1) + m.group(2).upper(), w))
+    joined = " ".join(out)
+    # French/Italian elisions: L’amore -> L’Amore, D’entre -> D’Entre
+    return re.sub(r"\b([LlDd])([’'])([a-zà-ÿ])", lambda m: m.group(1).upper() + m.group(2) + m.group(3).upper(), joined)
 
 def norm(s: str) -> str:
     s = s.lower().replace("’", "'")
