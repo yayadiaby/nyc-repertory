@@ -95,6 +95,7 @@ h1{font:800 clamp(40px,6vw,64px)/.95 "Big Shoulders Display",Impact,sans-serif;l
 .bar .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:10px;padding-bottom:10px}
 .days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 420px;padding:2px}
 .days::-webkit-scrollbar{display:none}
+.days{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);padding-right:36px}
 .chip{flex:none;border:1px solid var(--rule);background:var(--bg);border-radius:10px;padding:5px 10px;cursor:pointer;text-align:center;line-height:1.15;min-height:44px}
 .chip small{display:block;font-size:12px;color:var(--mute)}
 .chip b{font:700 18px/1 "Big Shoulders Display",sans-serif}
@@ -273,6 +274,7 @@ const IMG = () => DATA.img || "https://image.tmdb.org/t/p/";
 const fkOf = r => r.fk || ("t:" + r.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
 const slugOf = fk => "film-" + fk.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
 const nyToday = () => new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"});
+const WINDOW_DAYS = 30;
 const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const filmKey = r => r.t + "|" + r.title.toLowerCase().replace(/\(open caption(ing|s)?\)|\bin (35|70)mm\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const shortDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
@@ -415,7 +417,7 @@ function drawFilm(fk) {
       ${fm && fm.overview ? `<p class="fover">${esc(fm.overview)}</p>` : notes.length ? `<p class="fover">${esc(notes.join(" · "))}</p>` : ""}
       ${fm ? `<div class="fsrc">Details from <a href="${esc(fm.url)}" target="_blank" rel="noopener">TMDB</a>.</div>` : ""}
     </div></div>
-    <div class="fsc"><h3>${nShows ? `${nShows} screening${nShows === 1 ? "" : "s"} in the next two weeks` : "No upcoming screenings"}</h3>
+    <div class="fsc"><h3>${nShows ? `${nShows} screening${nShows === 1 ? "" : "s"} in the next 30 days` : "No upcoming screenings"}</h3>
     ${Object.keys(byDay).sort().map(d => `<div class="fday"><div class="dd2">${esc(new Date(d + "T12:00:00").toLocaleDateString("en-US", {weekday: "long"}))}<small>${esc(new Date(d + "T12:00:00").toLocaleDateString("en-US", {month: "long", day: "numeric"}))}</small></div>
       <div>${byDay[d].map(r => {
         const cls = {"35mm":"f35","70mm":"f70","16mm":"f16"}[r.fc] || "";
@@ -774,7 +776,7 @@ function bind() {
 }
 
 fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
-  const today = nyToday(), last = addDays(today, 13);
+  const today = nyToday(), last = addDays(today, WINDOW_DAYS - 1);
   d.screenings = d.screenings.filter(r => r.d >= today && r.d <= last);
   d.closed = (d.closed || []).filter(c => c.date >= today && c.date <= last);
   d.screenings.forEach(r => { const k = filmKey(r); if (!RUNS.has(k)) RUNS.set(k, new Set()); RUNS.get(k).add(r.d); });

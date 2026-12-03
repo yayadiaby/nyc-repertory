@@ -42,7 +42,7 @@ class Screening:
 
 class Window:
     """The date range being collected: today (New York) through today + days - 1."""
-    def __init__(self, days: int = 14, start: dt.date | None = None):
+    def __init__(self, days: int = 30, start: dt.date | None = None):
         self.start = start or dt.datetime.now(NY).date()
         self.end = self.start + dt.timedelta(days=days - 1)
 

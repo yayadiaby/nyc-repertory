@@ -390,7 +390,7 @@ async (endIso) => {
   const lastDay = () => { const hs = [...document.querySelectorAll('a[href*="/calendar/events/"]')]
       .map(e => (e.closest('ul')?.parentElement?.previousElementSibling?.innerText || '').replace(/\s+/g,' ').trim());
       return hs.length ? hs[hs.length-1] : '' };
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 45; i++) {
     const b = [...document.querySelectorAll('button')].find(b => /show more events/i.test(b.innerText));
     if (!b) break;
     const m = lastDay().match(/(\w{3}) (\d+)$/);
@@ -541,7 +541,8 @@ def roxy(w: Window, ctx):
 def momi(w: Window, ctx):
     base = ("https://movingimage.org/events/list/?tribe_filterbar_category_custom%5B0%5D=253"
             "&tribe_filterbar_category_custom%5B1%5D=230&ical=1")
-    feeds = [base, base + f"&tribe-bar-date={(w.start + dt.timedelta(days=7)).isoformat()}"]
+    feeds = [base] + [base + f"&tribe-bar-date={(w.start + dt.timedelta(days=k)).isoformat()}"
+                      for k in range(7, (w.end - w.start).days + 1, 7)]
     texts = []
     for u in feeds:
         try:
@@ -615,11 +616,11 @@ async (args) => {
 
 def _angelika(theater: str, url: str, w: Window, ctx):
     page = ctx.new_page()
-    page.set_default_timeout(180000)
+    page.set_default_timeout(300000)
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_selector(".slick-slide .wrapper", timeout=30000)
     page.wait_for_timeout(2000)
-    rows = page.evaluate(ANGELIKA_JS, [f"{w.end.month}/{w.end.day}", 20])
+    rows = page.evaluate(ANGELIKA_JS, [f"{w.end.month}/{w.end.day}", len(w.dates()) + 1])
     page.close()
     groups = defaultdict(list)
     for r in rows:

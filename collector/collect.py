@@ -1,6 +1,6 @@
-"""Collect two weeks of screenings from every theater, check each theater's health, write site/data.json.
+"""Collect 30 days of screenings from every theater, check each theater's health, write site/data.json.
 
-Usage:  python collector/collect.py [--days 14] [--only paris,ifc] [--previous URL_OR_PATH]
+Usage:  python collector/collect.py [--days 30] [--only paris,ifc] [--previous URL_OR_PATH]
 
 Health rules (per theater):
   * error or zero screenings          -> FAILED: keep the last good data for that theater, flag it on the site, alert
@@ -66,7 +66,7 @@ def count(rows):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--days", type=int, default=14)
+    ap.add_argument("--days", type=int, default=30)
     ap.add_argument("--only", default="")
     ap.add_argument("--previous", default="")
     args = ap.parse_args()
