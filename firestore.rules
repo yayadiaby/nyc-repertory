@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isFriend(uid) { return exists(/databases/$(database)/documents/users/$(uid)/friends/$(me())); }
+
+    // username -> account lookup (so a friend can find you by @name)
+    match /usernames/{name} {
+      allow get: if signedIn();
+      allow create: if signedIn() && name.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // display name + photo + username, readable by signed-in users one at a time (no listing)
+    match /profiles/{uid} {
+      allow get: if signedIn();
+      allow create, update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['username','name','photo'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 500
+        && (!request.resource.data.keys().hasAny(['username']) || request.resource.data.username == ''
+            || getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == me());
+    }
+
+    // your saved screenings: only you write them; you and your accepted friends can read them
+    match /users/{uid}/bookmarks/{bookmarkId} {
+      allow read: if signedIn() && (uid == me() || isFriend(uid));
+      allow delete: if signedIn() && uid == me();
+      allow create, update: if signedIn() && uid == me() && bookmarkId.size() <= 150
+        && request.resource.data.keys().hasOnly(['id','t','theater','d','m','tag','title','fmt','fc','note','url','savedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 300
+        && request.resource.data.theater is string && request.resource.data.theater.size() <= 100
+        && request.resource.data.d is string && request.resource.data.d.size() == 10
+        && request.resource.data.m is int
+        && request.resource.data.url is string && request.resource.data.url.size() <= 500
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500;
+    }
+
+    // friend requests: anyone signed in can ask; only the two people involved can see or delete it
+    match /users/{uid}/requests/{fromUid} {
+      allow read: if signedIn() && (uid == me() || fromUid == me());
+      allow create: if signedIn() && fromUid == me() && uid != me()
+        && request.resource.data.keys().hasOnly(['from','username','name','photo','at'])
+        && request.resource.data.from == me()
+        && request.resource.data.username is string && request.resource.data.username.size() <= 20
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 500;
+      allow delete: if signedIn() && (uid == me() || fromUid == me());
+    }
+
+    // friendships: created only by accepting a real request; either side can remove
+    match /users/{uid}/friends/{fid} {
+      allow read: if signedIn() && (uid == me() || fid == me());
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['since'])
+        && ((uid == me() && exists(/databases/$(database)/documents/users/$(uid)/requests/$(fid)))
+         || (fid == me() && exists(/databases/$(database)/documents/users/$(fid)/requests/$(uid))));
+      allow delete: if signedIn() && (uid == me() || fid == me());
+    }
+  }
+}
