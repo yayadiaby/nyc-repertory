@@ -61,6 +61,13 @@ def paris(w: Window, ctx):
             continue
         rel = data.get("relatedData") or {}
         films = {f["id"]: f["title"]["text"] for f in rel.get("films", [])}
+        people = {p.get("id"): " ".join(x for x in ((p.get("name") or {}).get("givenName"),
+                                                    (p.get("name") or {}).get("familyName")) if x)
+                  for p in rel.get("castAndCrew", [])}
+        hints = {}                      # film id -> (year, director), used to find the right poster
+        for f in rel.get("films", []):
+            names = [people.get(c.get("castAndCrewMemberId"), "") for c in f.get("directors") or []]
+            hints[f["id"]] = ((f.get("releaseDate") or "")[:4], ", ".join(n for n in names if n))
         attrs = {}
         for a in rel.get("attributes", []):
             name = ((a.get("shortName") or {}).get("text") or (a.get("name") or {}).get("text") or "").strip()
@@ -78,7 +85,7 @@ def paris(w: Window, ctx):
             note = "With a short film" if any("short" in n.lower() for n in names) else ""
             key = norm(title)
             url = next((u for k, u in by_slug.items() if k == key or k.startswith(key) or key.startswith(k)), base)
-            out.append(Screening("paris", d, title, sorted(times), fmt, note, url))
+            out.append(Screening("paris", d, title, sorted(times), fmt, note, url, *hints.get(fid, ("", ""))))
     page.close()
     return out, []
 
@@ -195,6 +202,23 @@ def _ff_page_sched(html: str, w: Window):
     return title, sched
 
 
+def _ff_credits(html: str):
+    """(year, director) from a film page: 'U.K., 1967 / Directed by Joseph Losey', or 'DIRECTED BY ...' on first runs."""
+    year = director = ""
+    for box in soup(html).select(".urgent, .copy"):
+        for br in box.find_all("br"):
+            br.replace_with("\n")
+        for p in box.find_all("p"):
+            for ln in (re.sub(r"\s+", " ", x).strip() for x in p.get_text().split("\n")):
+                m = re.match(r"^[A-Z][^\d]{1,60}, ((?:18|19|20)\d\d)$", ln)
+                if m and not year:
+                    year = m.group(1)
+                m = re.match(r"^(?:written\b.{0,40}?)?directed\b[^.]{0,40}?\bby (.{3,80})$", ln, re.I)
+                if m and not director:
+                    director = m.group(1).strip()
+    return year, director
+
+
 def filmforum(w: Window, ctx):
     site = "https://filmforum.org"
     absu = lambda u: u if u.startswith("http") else site + u
@@ -232,7 +256,8 @@ def filmforum(w: Window, ctx):
     pages = {}
     for u in sorted(film_urls):
         try:
-            pages[u] = dict(zip(("title", "sched"), _ff_page_sched(get(u, pause=0.5), w)))
+            html = get(u, pause=0.5)
+            pages[u] = dict(zip(("title", "sched"), _ff_page_sched(html, w)), credits=_ff_credits(html))
         except RuntimeError:
             continue
     by_title = {}
@@ -318,7 +343,7 @@ def filmforum(w: Window, ctx):
         note = " · ".join(x for x in (r["series"], r["event"]) if x)
         tag = "OC" if r["oc"] else ("Q&A" if re.search(r"\bQ\s*&\s*A\b", r["event"]) else "")
         grouped[(r["d"], r["title"], r["fmt"] or "DCP", note, r["url"])].append((r["mins"], tag))
-    return [Screening("filmforum", d, t, sorted(set(ts)), f, n, u) for (d, t, f, n, u), ts in grouped.items()], []
+    return [Screening("filmforum", d, t, sorted(set(ts)), f, n, u, *pages.get(u, {}).get("credits", ("", ""))) for (d, t, f, n, u), ts in grouped.items()], []
 
 
 def _ff_wait(page, ms: int = 30000):
@@ -403,6 +428,14 @@ def metrograph(w: Window, ctx):
 
 
 # ============================================================ Lincoln Center
+def _flc_credits(html: str):
+    """(year, director) from the details list on a film page: 'DIRECTOR Howard Hawks YEAR 1932 COUNTRY U.S.'"""
+    text = re.sub(r"\s+", " ", soup(html).get_text(" "))
+    m = re.search(r"\bDIRECTORS? (.{2,120}?) (?:YEAR|COUNTRY|RUNTIME)\b", text)
+    y = re.search(r"\bYEAR ((?:18|19|20)\d\d) (?:COUNTRY|RUNTIME)\b", text)
+    return (y.group(1) if y else ""), (m.group(1).strip() if m else "")
+
+
 def filmlinc(w: Window, ctx):
     api = "https://api.filmlinc.org/showtimes"
     try:
@@ -421,8 +454,14 @@ def filmlinc(w: Window, ctx):
             venue = (s.get("venue") or "").replace(" Theater", "")
             tag = "OC" if s.get("openCaptions") else ""
             groups[(d, f["title"], venue, f.get("slug", ""))].append((parse_time(s["time"]), tag))
+    credits = {}                        # the API has titles only; each film's page has its director and year
+    for slug in sorted({k[3] for k in groups if k[3]}):
+        try:
+            credits[slug] = _flc_credits(get(f"https://www.filmlinc.org/films/{slug}/", tries=1, pause=0.5))
+        except RuntimeError:
+            continue
     return [Screening("filmlinc", d, t, sorted(ts), "", v, f"https://www.filmlinc.org/films/{slug}/" if slug else
-                      "https://www.filmlinc.org/now-playing/") for (d, t, v, slug), ts in groups.items()], []
+                      "https://www.filmlinc.org/now-playing/", *credits.get(slug, ("", ""))) for (d, t, v, slug), ts in groups.items()], []
 
 
 # ================================================================= IFC Center
@@ -446,7 +485,8 @@ def ifc(w: Window, ctx):
         m = re.search(r"Format (.+?) (Distributor|Director|Country|Language|Cast|Year|Running)", text)
         fmt = m.group(1).strip() if m else ""
         ym = re.search(r"\bYear ((?:18|19|20)\d\d)\b", text)
-        dm_ = re.search(r"\bDirector (.+?) (?:Cast|Country|Language|Format|Distributor|Year|Running|Buy|$)", text)
+        dl = next((b.parent for b in s.select("li > strong") if b.get_text(strip=True) in ("Director", "Directors")), None)
+        director = re.sub(r"^Directors?\s*", "", dl.get_text(" ", strip=True)) if dl else ""   # not the "Director Shirts" menu
         notes = {}
         for li in s.select(".schedule-list > li"):
             strong = li.select_one(".details strong")
@@ -465,7 +505,7 @@ def ifc(w: Window, ctx):
                 if t is not None and d in w:
                     out[(slug, d)].append((t, ""))
                     seen.add((slug, d, t))
-        meta[slug] = (title, fmt, url, notes, ym.group(1) if ym else "", dm_.group(1).strip()[:80] if dm_ else "")
+        meta[slug] = (title, fmt, url, notes, ym.group(1) if ym else "", director[:80])
     # this week's grid on the homepage (covers films whose pages omit the current week)
     for day in home.select(".daily-schedule"):
         h3 = day.select_one("h3")
@@ -643,9 +683,11 @@ def roxy(w: Window, ctx):
         title = re.sub(r"\s*\+\s*Q&A", "", title, flags=re.I)
         title = re.sub(r"\s*-\s*(35|70|16)\s*MM", "", title, flags=re.I)
         title = re.sub(r"\s+by abbas kiarostami$", "", title, flags=re.I).strip(" -|")
-        groups[(d, smart_title(title), fmt, " · ".join(notes), link["href"] if link else url)].append(
+        info = c.select_one(".detailed-screening__info")        # "Drama | 2026 | 164MIN"
+        ym = re.search(r"\|\s*((?:18|19|20)\d\d)\s*(?:\||$)", info.get_text(" ", strip=True)) if info else None
+        groups[(d, smart_title(title), fmt, " · ".join(notes), link["href"] if link else url, ym.group(1) if ym else "")].append(
             (start.hour * 60 + start.minute, ""))
-    return [Screening("roxy", d, t, sorted(ts), f, n, u) for (d, t, f, n, u), ts in groups.items()], []
+    return [Screening("roxy", d, t, sorted(ts), f, n, u, y) for (d, t, f, n, u, y), ts in groups.items()], []
 
 
 # ======================================================================= MoMI
@@ -725,13 +767,35 @@ async (args) => {
 """
 
 
+def _angelika_directors(payload) -> dict[str, str]:
+    """{page slug: director} from the film list the now-playing page loads (nested by section, so search it all)."""
+    out, todo = {}, [payload]
+    while todo:
+        o = todo.pop()
+        if isinstance(o, dict):
+            if o.get("movieSlug") and o.get("director"):
+                out[o["movieSlug"]] = str(o["director"]).strip()
+            todo += o.values()
+        elif isinstance(o, list):
+            todo += o
+    return out
+
+
 def _angelika(theater: str, url: str, w: Window, ctx):
     page = ctx.new_page()
+    film_lists = []
+    page.on("response", lambda r: film_lists.append(r) if "/films?" in r.url else None)
     page.set_default_timeout(300000)
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_selector(".slick-slide .wrapper", timeout=30000)
     page.wait_for_timeout(2000)
     rows = page.evaluate(ANGELIKA_JS, [f"{w.end.month}/{w.end.day}", len(w.dates()) + 1])
+    directors = {}
+    for r in film_lists:
+        try:
+            directors.update(_angelika_directors(r.json()))
+        except Exception:  # noqa: BLE001
+            continue                    # only a poster hint; showtimes don't depend on it
     page.close()
     groups = defaultdict(list)
     for r in rows:
@@ -756,7 +820,8 @@ def _angelika(theater: str, url: str, w: Window, ctx):
             elif L and not fm:
                 note = smart_title(label)
             groups[(d, smart_title(title), fmt, note, r["href"])].append((parse_time(t), tag))
-    return [Screening(theater, d, t, sorted(set(ts)), f, n, u) for (d, t, f, n, u), ts in groups.items()], []
+    return [Screening(theater, d, t, sorted(set(ts)), f, n, u, "", directors.get(u.rstrip("/").split("/")[-1], ""))
+            for (d, t, f, n, u), ts in groups.items()], []
 
 
 def angelika(w: Window, ctx):

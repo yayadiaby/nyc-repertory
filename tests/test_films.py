@@ -73,6 +73,34 @@ check(api.find("Nothing Like It", "", "", "") is None, "no confident match")
 d = api.details(961)
 check(d["poster"] == "/p961.jpg" and d["director"] == "Buster Keaton" and len(d["overview"]) <= 701, d)
 
+# ---- same-name films: the director decides, and a wrong poster is worse than none
+DB["/search/movie"].update({
+    "fatherland": [{"id": 20, "title": "Fatherland", "original_title": "Fatherland", "release_date": "1994-11-26", "vote_count": 200},
+                   {"id": 21, "title": "Fatherland", "original_title": "Fatherland", "release_date": "2026-09-01", "vote_count": 3}],
+    "the debut": [{"id": 22, "title": "The Debut", "original_title": "Het debuut", "release_date": "1977-01-01", "vote_count": 9}],
+    "solaris": [{"id": 23, "title": "Solaris", "original_title": "Solyaris", "release_date": "1972-03-20", "vote_count": 1800},
+                {"id": 24, "title": "Solaris", "original_title": "Solaris", "release_date": "2002-11-27", "vote_count": 1500}],
+    "youth": [{"id": 25, "title": "Youth", "original_title": "Youth", "release_date": "2015-05-20", "vote_count": 2000}],
+    "youth spring": [{"id": 26, "title": "Youth (Spring)", "original_title": "Qing chun", "release_date": "2023-09-01", "vote_count": 30}],
+    "rose": [{"id": 27, "title": "Rose", "original_title": "Rose", "release_date": "2026-04-01", "vote_count": 5}],
+})
+DB["credits"].update({20: ["Christopher Menaul"], 21: ["Paweł Pawlikowski"], 22: ["Nouchka van Brakel"], 23: ["Andrei Tarkovsky"],
+                      24: ["Steven Soderbergh"], 25: ["Paolo Sorrentino"], 26: ["Wang Bing"], 27: ["Markus Schleinzer"]})
+check(api.find("Fatherland", "", "", "PAWEŁ PAWLIKOWSKI") == 21, "director beats votes")
+check(api.find("Fatherland", "", "2026", "") == 21, "year alone beats votes")
+check(api.find("The Debut", "", "", "Jesse Eisenberg") is None, "lone namesake by another director is refused")
+check(api.find("Solaris", "", "1976", "Andrei Tarkovsky") == 23, "right director, US release year")
+check(api.find("Youth", "Spring", "2023", "Wang Bing") == 26, "parenthesis is part of the title")
+check(api.find("Rose", "", "2026", "Someone Misspelt") == 27, "title and year leave one film")
+for hint, credit in [("Hong Sangsoo", "Hong Sang-soo"), ("Victor Flemming", "Victor Fleming"), ("Arie and Chuko", "Chuko Esiri"),
+                     ("Paul Wegener and Carl Boese", "Carl Boese"), ("NAGISA ÔSHIMA", "Nagisa Ōshima")]:
+    check(films.same_director(films.surnames(hint), [credit]), f"{hint} = {credit}")
+check(not films.same_director(films.surnames("David Lean"), ["David Lynch"]), "first names don't count")
+for raw, want in [("Blade Runner: The Final Cut", "Blade Runner"), ("Miami Vice: Director's Final Cut", "Miami Vice"),
+                  ("The Odyssey in 70mm", "The Odyssey"), ("Halle Lindholm selects You, the Living", "You, the Living"),
+                  ("The Room - with Tommy Wiseau in Person", "The Room")]:
+    check(films.clean_title(raw)[0] == want, films.clean_title(raw))
+
 # ---- enrich: cache reuse, skips, overrides, rows get film keys
 films.TMDB = lambda key: api            # use the stand-in inside enrich
 os.environ["TMDB_API_KEY"] = "test"
@@ -97,6 +125,15 @@ rows2 = [{"title": "Lost Highway", "_y": "1997"}, {"title": "Essential Cinema: T
 before = api.calls
 films.enrich(rows2, out, warn)
 check(api.calls == before and rows2[0]["fk"] == "tmdb:638", f"cache should avoid calls ({api.calls - before})")
+# an old match made without a director is looked up again once the theater's director is known
+stale = {"films": {"tmdb:20": {"id": 20}}, "film_lookups": {"fatherland": {"id": 20, "checked": "2026-12-03"}}}
+rows4 = [{"title": "Fatherland", "_dir": "Pawel Pawlikowski"}]
+out4 = films.enrich(rows4, stale, warn)
+check(rows4[0]["fk"] == "tmdb:21" and set(out4["films"]) == {"tmdb:21"}, rows4)
+out4["film_lookups"]["fatherland"] = {"id": 20, "checked": "2026-12-03"}
+rows5 = [{"title": "Fatherland"}]
+films.enrich(rows5, out4, warn)
+check(rows5[0]["fk"] == "tmdb:21", "director missing for a day: the confirmed match is kept")
 # no key: keeps earlier matches, no calls, no crash
 os.environ.pop("TMDB_API_KEY")
 rows3 = [{"title": "Lost Highway", "_y": "1997"}]

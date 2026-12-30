@@ -41,7 +41,7 @@ disallows the calendar. Don't add it back.
   Incapsula and turns GitHub's servers away. Don't try to get around that.
 
 ## Tests
-`python3 tests/test_offline.py`, `python3 tests/test_films.py`, `python3 tests/test_filmforum.py` (uses
+`python3 tests/test_offline.py`, `python3 tests/test_films.py`, `python3 tests/test_credits.py`, `python3 tests/test_filmforum.py` (uses
 `tests/fixtures/`). They run offline, with no network access.
 
 ## Open items (as of Dec 29, 2026)
